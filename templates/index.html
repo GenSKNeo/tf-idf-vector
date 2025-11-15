@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Recommender System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .panel h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .item-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            background: white;
+        }
+        
+        .item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .item:hover {
+            border-color: #3498db;
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.2);
+        }
+        
+        .item.selected {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+        
+        .item-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .item-meta {
+            font-size: 0.9em;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .rating {
+            color: #f39c12;
+            font-weight: bold;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        select, input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            grid-column: 1 / -1;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .recommendations {
+            grid-column: 1 / -1;
+        }
+        
+        .rec-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        
+        .rec-title {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+        
+        .rec-score {
+            background: #27ae60;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .rec-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .rec-reason {
+            font-style: italic;
+            color: #7f8c8d;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #ddd;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .success {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Enhanced Recommender System</h1>
+            <p>AI-Powered Content Recommendations Based on Your Interests</p>
+        </div>
+        
+        <div class="content">
+            <!-- Selection Panel -->
+            <div class="panel">
+                <h2>📚 Select Items You Like</h2>
+                <div class="item-list" id="itemList">
+                    <!-- Items will be loaded here -->
+                </div>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="categoryFilter">Filter by Category:</label>
+                        <select id="categoryFilter">
+                            <option value="all">All Categories</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="difficultyFilter">Filter by Difficulty:</label>
+                        <select id="difficultyFilter">
+                            <option value="all">All Levels</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="topnSlider">Number of Recommendations:</label>
+                        <input type="range" id="topnSlider" min="1" max="10" value="5">
+                        <span id="topnValue">5</span>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="diversitySlider">Diversity:</label>
+                        <input type="range" id="diversitySlider" min="0" max="1" step="0.1" value="0.3">
+                        <span id="diversityValue">0.3</span>
+                    </div>
+                    
+                    <button onclick="getRecommendations()">🎯 Get Recommendations</button>
+                </div>
+            </div>
+            
+            <!-- Recommendations Panel -->
+            <div class="panel">
+                <h2>💡 Your Recommendations</h2>
+                <div id="recommendations">
+                    <div class="loading">
+                        <p>Select some items you like and click "Get Recommendations"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allItems = [];
+        let selectedItems = new Set();
+        
+        // Load items when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadItems();
+            
+            // Update slider values
+            document.getElementById('topnSlider').addEventListener('input', function() {
+                document.getElementById('topnValue').textContent = this.value;
+            });
+            
+            document.getElementById('diversitySlider').addEventListener('input', function() {
+                document.getElementById('diversityValue').textContent = this.value;
+            });
+            
+            // Add filter event listeners
+            document.getElementById('categoryFilter').addEventListener('change', filterItems);
+            document.getElementById('difficultyFilter').addEventListener('change', filterItems);
+        });
+        
+        async function loadItems() {
+            try {
+                const response = await fetch('/items');
+                const data = await response.json();
+                
+                if (data.items) {
+                    allItems = data.items;
+                    populateItems(allItems);
+                    populateCategoryFilter(data.items);
+                }
+            } catch (error) {
+                console.error('Error loading items:', error);
+            }
+        }
+        
+        function populateItems(items) {
+            const itemList = document.getElementById('itemList');
+            itemList.innerHTML = '';
+            
+            items.forEach(item => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'item';
+                itemElement.innerHTML = `
+                    <div class="item-title">${item.title}</div>
+                    <div class="item-meta">
+                        <span>${item.category} • ${item.difficulty}</span>
+                        <span class="rating">⭐ ${item.rating}</span>
+                    </div>
+                `;
+                
+                itemElement.addEventListener('click', () => toggleItem(item.id, itemElement));
+                itemList.appendChild(itemElement);
+            });
+        }
+        
+        function populateCategoryFilter(items) {
+            const categoryFilter = document.getElementById('categoryFilter');
+            const categories = [...new Set(items.map(item => item.category))].sort();
+            
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
+            });
+        }
+        
+        function filterItems() {
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const difficultyFilter = document.getElementById('difficultyFilter').value;
+            
+            let filteredItems = allItems;
+            
+            if (categoryFilter !== 'all') {
+                filteredItems = filteredItems.filter(item => item.category === categoryFilter);
+            }
+            
+            if (difficultyFilter !== 'all') {
+                filteredItems = filteredItems.filter(item => item.difficulty === difficultyFilter);
+            }
+            
+            populateItems(filteredItems);
+        }
+        
+        function toggleItem(itemId, element) {
+            if (selectedItems.has(itemId)) {
+                selectedItems.delete(itemId);
+                element.classList.remove('selected');
+            } else {
+                selectedItems.add(itemId);
+                element.classList.add('selected');
+            }
+        }
+        
+        async function getRecommendations() {
+            if (selectedItems.size === 0) {
+                showMessage('Please select at least one item you like!', 'error');
+                return;
+            }
+            
+            const recommendationsDiv = document.getElementById('recommendations');
+            recommendationsDiv.innerHTML = '<div class="loading">🔄 Generating recommendations...</div>';
+            
+            try {
+                const topn = document.getElementById('topnSlider').value;
+                const diversity = document.getElementById('diversitySlider').value;
+                
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        liked_ids: Array.from(selectedItems),
+                        topn: parseInt(topn),
+                        diversity: parseFloat(diversity)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.recommendations && data.recommendations.length > 0) {
+                    displayRecommendations(data.recommendations);
+                } else {
+                    recommendationsDiv.innerHTML = '<div class="error">No recommendations found. Try selecting different items.</div>';
+                }
+                
+            } catch (error) {
+                console.error('Error getting recommendations:', error);
+                recommendationsDiv.innerHTML = '<div class="error">Error getting recommendations. Please try again.</div>';
+            }
+        }
+        
+        function displayRecommendations(recommendations) {
+            const recommendationsDiv = document.getElementById('recommendations');
+            
+            if (recommendations.length === 0) {
+                recommendationsDiv.innerHTML = '<div class="error">No recommendations found.</div>';
+                return;
+            }
+            
+            let html = `<div class="success">Found ${recommendations.length} recommendations!</div>`;
+            
+            recommendations.forEach(rec => {
+                html += `
+                    <div class="rec-item">
+                        <div class="rec-header">
+                            <div class="rec-title">${rec.title}</div>
+                            <div class="rec-score">${rec.score.toFixed(3)}</div>
+                        </div>
+                        <div class="rec-meta">
+                            <span>${rec.category}</span>
+                            <span>${rec.difficulty}</span>
+                            <span>⭐ ${rec.rating}</span>
+                            <span>⏱️ ${rec.duration_hours}h</span>
+                        </div>
+                        <div class="rec-description">${rec.description}</div>
+                        <div class="rec-reason">${rec.reason}</div>
+                    </div>
+                `;
+            });
+            
+            recommendationsDiv.innerHTML = html;
+        }
+        
+        function showMessage(message, type) {
+            const recommendationsDiv = document.getElementById('recommendations');
+            recommendationsDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+    </script>
+</body>
+</html>

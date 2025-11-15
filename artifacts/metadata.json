@@ -1,0 +1,13 @@
+{
+  "dataset_size": 10,
+  "features_count": 10,
+  "categories": [
+    "Data Science",
+    "Deep Learning",
+    "Cooking",
+    "Gardening",
+    "NLP",
+    "Programming"
+  ],
+  "created_at": "2025-11-15T20:34:12.279765"
+}
